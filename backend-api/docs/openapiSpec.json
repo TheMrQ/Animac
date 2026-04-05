@@ -1,0 +1,1247 @@
+{
+	"openapi": "3.1.1",
+	"info": {
+		"title": "Animac API",
+		"version": "1.0.0",
+		"description": "A web app for managing and recommending anime/manga",
+		"contact": {
+			"name": "Animac Dev Team",
+			"email": "kienb2205991@student.ctu.edu.vn"
+		}
+	},
+	"servers": [
+		{
+			"url": "http://localhost:3001",
+			"description": "Development server"
+		}
+	],
+	"paths": {
+		"/api/v1/animes": {
+			"get": {
+				"summary": "Get, filter, and sort all animes",
+				"tags": ["animes"],
+				"parameters": [
+					{
+						"name": "page",
+						"in": "query",
+						"schema": { "type": "integer", "default": 1 },
+						"description": "The page number to retrieve."
+					},
+					{
+						"name": "limit",
+						"in": "query",
+						"schema": { "type": "integer", "default": 10 },
+						"description": "The number of items to return per page."
+					},
+					{
+						"name": "genre",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"enum": ["Action", "Adventure", "Avant Garde", "Award Winning", "Boys Love", "Comedy", "Drama", "Fantasy", "Girls Love", "Gourmet", "Horror", "Mystery", "Romance", "Sci-Fi", "Slice of Life", "Sports", "Supernatural", "Suspense"]
+						},
+						"description": "Filter by genre."
+					},
+					{
+						"name": "theme",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"enum": [
+								"Adult Cast", "Anthropomorphic", "CGDCT", "Childcare", "Combat Sports", "Crossdressing", "Delinquents", "Detective", "Educational", "Gag Humor", "Gore", "Harem", "High Stakes Game", "Historical", "Idols (Female)", "Idols (Male)", "Isekai", "Iyashikei", "Love Polygon", "Magical Sex Shift", "Mahou Shoujo", "Martial Arts", "Mecha", "Military", "Music", "Mythology", "Organized Crime", "Otaku Culture", "Parody", "Performing Arts", "Pets", "Psychological", "Racing", "Reincarnation", "Reverse Harem", "Romantic Subtext", "Samurai", "School", "Showbiz", "Space", "Strategy Game", "Super Power", "Survival", "Team Sports", "Time Travel", "Vampire", "Video Game", "Visual Arts", "Workplace"
+							]
+						},
+						"description": "Filter by theme."
+					},
+					{
+						"name": "demographic",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"enum": ["Shounen", "Shoujo", "Seinen", "Josei", "Kids"]
+						},
+						"description": "Filter by demographic."
+					},
+					{
+						"name": "status",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"enum": ["Finished Airing", "Currently Airing", "Not yet aired"]
+						},
+						"description": "Filter by airing status."
+					},
+					{
+						"name": "season",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"enum": ["spring", "summer", "fall", "winter"]
+						},
+						"description": "Filter by season."
+					},
+					{
+						"name": "year",
+						"in": "query",
+						"schema": { "type": "integer" },
+						"description": "Filter by year (e.g., 2023)."
+					},
+					{
+						"name": "studio",
+						"in": "query",
+						"schema": { "type": "string" },
+						"description": "Filter by studio (e.g., 'Madhouse')."
+					},
+					{
+						"name": "sort_by",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"enum": ["popularity", "rank", "score", "members", "favorites", "title"],
+							"default": "popularity"
+						},
+						"description": "The field to sort the results by."
+					},
+					{
+						"name": "sort_order",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"enum": ["asc", "desc"]
+						},
+						"description": "The order to sort the results in (asc/desc)."
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Successfully retrieved a paginated and filtered list of animes. Returns a JSend success object containing the anime list and pagination details.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"status": {"type": "string", "example": "success"},
+										"message": {"type": "string", "example": "Success"},
+										"data": { "$ref": "#/components/schemas/PaginatedAnimeResponse" }
+									}
+								},
+								"example": {
+									"status": "success",
+									"message": "Success",
+									"data": {
+										"animes": [
+											{
+												"id": 1, "mal_id": 5114, "title": "Fullmetal Alchemist: Brotherhood",
+												"genres": ["Action", "Adventure", "Drama", "Fantasy"], "themes": ["Military"], "demographics": ["Shounen"]
+											}
+										],
+										"pagination": { "page": 1, "limit": 10, "total_animes": 100, "total_pages": 10 }
+									}
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"summary": "Fetch a specific anime from Jikan by its MAL ID and save it to the DB",
+				"tags": ["animes"],
+				"requestBody": {
+					"required": true,
+					"description": "Client sends the MyAnimeList ID (malId) of the anime to fetch.",
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"malId": { "type": "integer", "description": "The MyAnimeList ID." }
+								},
+								"required": ["malId"]
+							},
+							"example": { "malId": 5114 }
+						}
+					}
+				},
+				"responses": {
+					"201": {
+						"description": "Anime fetched/found and saved/updated successfully. Returns a JSend success object containing the anime data and its source ('database' or 'jikan_api').",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"status": {"type": "string", "example": "success"},
+										"message": {"type": "string", "example": "Success"},
+										"data": {
+											"type": "object",
+											"properties": {
+												"anime": { "$ref": "#/components/schemas/Anime" },
+												"source": { "type": "string", "enum": ["database", "jikan_api"], "example": "jikan_api" }
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Forbidden. The requested content is likely NSFW (Hentai) and was not saved.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendFail" }}}
+					},
+					"404": {
+						"description": "Not Found. Anime with the specified MAL ID was not found on the external API (Jikan).",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendFail" }}}
+					},
+					"502": {
+						"description": "Bad Gateway. Failed to fetch or save data from the external API (Jikan).",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendError" }}}
+					}
+				}
+			}
+		},
+		"/api/v1/animes/search": {
+			"get": {
+				"summary": "Search for anime by title",
+				"tags": ["animes"],
+				"parameters": [
+					{
+						"name": "query",
+						"in": "query",
+						"required": true,
+						"description": "The title (or part of the title) to search for.",
+						"schema": { "type": "string" }
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Successfully retrieved a list of animes matching the search query. The `source` indicates if the data is from the local `database` or fetched from `jikan_api`.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"status": {"type": "string", "example": "success"},
+										"message": {"type": "string", "example": "Success"},
+										"data": {
+											"type": "object",
+											"properties": {
+												"animes": {
+													"type": "array",
+													"items": { "$ref": "#/components/schemas/Anime" }
+												},
+												"source": { "type": "string", "enum": ["database", "jikan_api"], "example": "database" }
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"502": {
+						"description": "Bad Gateway. Failed to fetch or save data from the external API (Jikan) if no local results were found.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendError" }}}
+					}
+				}
+			}
+		},
+		"/api/v1/animes/{id}": {
+			"get": {
+				"summary": "Get a single anime by its internal database ID",
+				"tags": ["animes"],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"description": "The internal database ID of the anime.",
+						"schema": { "type": "integer" }
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Successfully retrieved the anime details. Returns a JSend success object containing the anime data.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"status": {"type": "string", "example": "success"},
+										"message": {"type": "string", "example": "Success"},
+										"data": {
+											"type": "object",
+											"properties": {
+												"anime": { "$ref": "#/components/schemas/Anime" }
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "Not Found. Anime with the specified internal ID was not found in the database.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendFail" }}}
+					}
+				}
+			},
+			"delete": {
+				"summary": "Delete an anime by ID (Admin only)",
+				"tags": ["animes"],
+				"security": [{ "bearerAuth": [] }],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"description": "The internal database ID of the anime to delete.",
+						"schema": { "type": "integer" }
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Anime deleted successfully. Returns a JSend success object with a confirmation message.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"status": {"type": "string", "example": "success"},
+										"message": {"type": "string", "example": "Anime '...' deleted successfully."},
+										"data": { "type": "null" }
+									}
+								}
+							}
+						}
+					},
+					"401": { "description": "Unauthorized. Token is missing or invalid." },
+					"403": { "description": "Forbidden. User is not an admin." },
+					"404": {
+						"description": "Not Found. Anime with the specified internal ID was not found.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendFail" }}}
+					}
+				}
+			}
+		},
+		"/api/v1/animes/{id}/related": {
+			"get": {
+				"summary": "Get related anime for a given anime ID",
+				"tags": ["animes"],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"description": "The internal database ID of the anime to find related shows for.",
+						"schema": { "type": "integer" }
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Successfully retrieved a list of related animes. Returns a JSend success object containing the list.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"status": {"type": "string", "example": "success"},
+										"message": {"type": "string", "example": "Success"},
+										"data": {
+											"type": "object",
+											"properties": {
+												"animes": {
+													"type": "array",
+													"items": { "$ref": "#/components/schemas/Anime" }
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "Not Found. The original anime with the specified ID was not found.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendFail" }}}
+					}
+				}
+			}
+		},
+		"/api/v1/admin/add-season": {
+            "post": {
+                "summary": "Add/Update All Anime from a Specific Season (Admin only)",
+                "tags": ["admin"],
+                "security": [{ "bearerAuth": [] }],
+				"description": "Initiates a background process to fetch and save/update all anime for a specific season and year from Jikan. Responds immediately.",
+                "requestBody": {
+                    "required": true,
+					"description": "Client sends the target year and season.",
+                    "content": {
+                        "application/json": {
+                            "schema": { "$ref": "#/components/schemas/AdminSeasonRequest" },
+							"example": { "year": 2024, "season": "summer" }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "Accepted. The long-running background process has been started. Returns a JSend success object with a confirmation message.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendSuccessNull" }}}
+                    },
+					"400": {
+						"description": "Bad Request. Invalid input for year or season.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendFail" }}}
+					},
+					"401": { "description": "Unauthorized. Token is missing or invalid." },
+                    "403": { "description": "Forbidden. User is not an admin." }
+                }
+            }
+        },
+		"/api/v1/admin/update/anime/{mal_id}": {
+            "patch": {
+                "summary": "[ADMIN] Update a single anime from Jikan (Admin only)",
+                "tags": ["admin"],
+                "security": [{"bearerAuth": []}],
+                "parameters": [{
+                    "name": "mal_id",
+                    "in": "path",
+                    "required": true,
+					"description": "The MyAnimeList ID of the anime to update.",
+                    "schema": { "type": "integer" }
+                }],
+                "responses": {
+                    "200": {
+						"description": "Anime updated successfully. Returns a JSend success object containing the updated anime data.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"status": {"type": "string", "example": "success"},
+										"message": {"type": "string", "example": "Successfully updated anime: ..."},
+										"data": {
+											"type": "object",
+											"properties": {
+												"updated": { "type": "integer", "example": 1 },
+												"anime": { "$ref": "#/components/schemas/Anime" }
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": { "description": "Unauthorized. Token is missing or invalid." },
+                    "403": {"description": "Forbidden. User is not an admin."},
+                    "404": {
+						"description": "Not Found. Anime with the specified MAL ID not found on Jikan, or the anime is NSFW.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendFail" }}}
+					}
+                }
+            }
+        },
+        "/api/v1/admin/update/all": {
+            "patch": {
+                "summary": "[ADMIN] DANGEROUS: Update all anime in the DB (Admin only)",
+                "tags": ["admin"],
+                "security": [{"bearerAuth": []}],
+                "description": "Initiates a very long-running background process to update every anime in the database from Jikan. Use with caution. Responds immediately.",
+                "responses": {
+                    "202": {
+						"description": "Accepted. Update process initiated successfully. Returns a JSend success object with a confirmation message.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendSuccessNull" }}}
+					},
+					"401": { "description": "Unauthorized. Token is missing or invalid." },
+                    "403": {"description": "Forbidden. User is not an admin."}
+                }
+            }
+        },
+		"/api/v1/library": {
+			"get": {
+				"summary": "Get the current user's anime library",
+				"tags": ["library"],
+				"security": [{ "bearerAuth": [] }],
+				"responses": {
+					"200": {
+						"description": "Successfully retrieved the user's library. Returns a JSend success object containing an array of library entries joined with full anime details.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"status": {"type": "string", "example": "success"},
+										"message": {"type": "string", "example": "Success"},
+										"data": {
+											"type": "object",
+											"properties": {
+												"library": {
+													"type": "array",
+													"items": { "$ref": "#/components/schemas/LibraryEntryWithAnime" }
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": { "description": "Unauthorized. Token is missing or invalid." }
+				}
+			},
+			"post": {
+				"summary": "Add an anime to the user's library",
+				"tags": ["library"],
+				"security": [{ "bearerAuth": [] }],
+				"requestBody": {
+					"required": true,
+					"description": "Client sends the internal anime_id and optionally status, personalRating, isFavorite.",
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/NewLibraryEntry" },
+							"example": { "anime_id": 123, "status": "watching", "personalRating": 8, "isFavorite": false }
+						}
+					}
+				},
+				"responses": {
+					"201": {
+						"description": "Library entry created successfully. Returns a JSend success object containing the new library entry details.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"status": {"type": "string", "example": "success"},
+										"message": {"type": "string", "example": "Success"},
+										"data": {
+											"type": "object",
+											"properties": {
+												"library_entry": { "$ref": "#/components/schemas/LibraryEntry" }
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Bad Request. anime_id is missing or invalid.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendFail" }}}
+					},
+					"401": { "description": "Unauthorized. Token is missing or invalid." },
+					"409": {
+						"description": "Conflict. This anime is already in the user's library.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendFail" }}}
+					}
+				}
+			}
+		},
+		"/api/v1/library/stats": {
+            "get": {
+                "summary": "Get statistics for the current user's library",
+                "tags": ["library"],
+                "security": [{ "bearerAuth": [] }],
+                "responses": {
+                    "200": {
+                        "description": "Successfully retrieved library statistics. Returns counts for total entries, favorites, and each status category.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {"type": "string", "example": "success"},
+                                        "message": {"type": "string", "example": "Success"},
+                                        "data": { "$ref": "#/components/schemas/LibraryStats" }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": { "description": "Unauthorized. Token is missing or invalid." }
+                }
+            }
+        },
+		"/api/v1/library/{anime_id}": {
+			"patch": {
+				"summary": "Update an entry in the user's library",
+				"tags": ["library"],
+				"security": [{ "bearerAuth": [] }],
+				"parameters": [
+					{
+						"name": "anime_id",
+						"in": "path",
+						"required": true,
+						"description": "The internal database ID of the anime in the library to update.",
+						"schema": { "type": "integer" }
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"description": "Client sends at least one field to update: status, personalRating, or isFavorite.",
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/UpdateLibraryEntry" },
+							"example": { "status": "completed", "personalRating": 9.5, "isFavorite": true }
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Library entry updated successfully. Returns a JSend success object containing the updated library entry.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"status": {"type": "string", "example": "success"},
+										"message": {"type": "string", "example": "Success"},
+										"data": {
+											"type": "object",
+											"properties": {
+												"library_entry": { "$ref": "#/components/schemas/LibraryEntry" }
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Bad Request. Invalid input data.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendFail" }}}
+					},
+					"401": { "description": "Unauthorized. Token is missing or invalid." },
+					"404": {
+						"description": "Not Found. Anime not found in the user's library.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendFail" }}}
+					}
+				}
+			},
+			"delete": {
+				"summary": "Remove an entry from the user's library",
+				"tags": ["library"],
+				"security": [{ "bearerAuth": [] }],
+				"parameters": [
+					{
+						"name": "anime_id",
+						"in": "path",
+						"required": true,
+						"description": "The internal database ID of the anime to remove from the library.",
+						"schema": { "type": "integer" }
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Library entry deleted successfully. Returns a JSend success object with a confirmation message.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendSuccessNull" }}}
+					},
+					"401": { "description": "Unauthorized. Token is missing or invalid." },
+					"404": {
+						"description": "Not Found. Anime not found in the user's library.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendFail" }}}
+					}
+				}
+			}
+		},
+		"/api/v1/reviews": {
+			"post": {
+				"summary": "Create a new review",
+				"tags": ["reviews"],
+				"security": [{ "bearerAuth": [] }],
+				"requestBody": {
+					"required": true,
+					"description": "Client sends the internal anime_id, a rating (0-10), and an optional comment.",
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/NewReview" },
+							"example": { "anime_id": 123, "rating": 8, "comment": "Great show!" }
+						}
+					}
+				},
+				"responses": {
+					"201": {
+						"description": "Review created successfully. Returns a JSend success object containing the newly created review.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"status": {"type": "string", "example": "success"},
+										"message": {"type": "string", "example": "Success"},
+										"data": {
+											"type": "object",
+											"properties": {
+												"review": { "$ref": "#/components/schemas/Review" }
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Bad Request. Invalid input data (e.g., rating out of range).",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendFail" }}}
+					},
+					"401": { "description": "Unauthorized. Token is missing or invalid." },
+					"409": {
+						"description": "Conflict. User has already reviewed this anime.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendFail" }}}
+					}
+				}
+			}
+		},
+		"/api/v1/reviews/anime/{anime_id}": {
+			"get": {
+				"summary": "Get all reviews for a specific anime",
+				"tags": ["reviews"],
+				"parameters": [
+					{
+						"name": "anime_id",
+						"in": "path",
+						"required": true,
+						"description": "The internal database ID of the anime to fetch reviews for.",
+						"schema": { "type": "integer" }
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Successfully retrieved a list of reviews for the specified anime. Returns a JSend success object containing the reviews array.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"status": {"type": "string", "example": "success"},
+										"message": {"type": "string", "example": "Success"},
+										"data": {
+											"type": "object",
+											"properties": {
+												"reviews": {
+													"type": "array",
+													"items": { "$ref": "#/components/schemas/Review" }
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/reviews/{review_id}": {
+			"patch": {
+				"summary": "Update your own review",
+				"tags": ["reviews"],
+				"security": [{ "bearerAuth": [] }],
+				"parameters": [
+					{
+						"name": "review_id",
+						"in": "path",
+						"required": true,
+						"description": "The ID of the review to update.",
+						"schema": { "type": "integer" }
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"description": "Client sends at least one field to update: rating or comment.",
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/UpdateReview" },
+							"example": { "rating": 9, "comment": "Even better on rewatch!" }
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Review updated successfully. Returns a JSend success object containing the updated review object.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"status": {"type": "string", "example": "success"},
+										"message": {"type": "string", "example": "Success"},
+										"data": {
+											"type": "object",
+											"properties": {
+												"review": { "$ref": "#/components/schemas/Review" }
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Bad Request. Invalid input data.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendFail" }}}
+					},
+					"401": { "description": "Unauthorized." },
+					"403": {
+						"description": "Forbidden. User does not own this review.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendFail" }}}
+					},
+					"404": {
+						"description": "Not Found. Review with the specified ID not found.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendFail" }}}
+					}
+				}
+			},
+			"delete": {
+				"summary": "Delete your own review",
+				"tags": ["reviews"],
+				"security": [{ "bearerAuth": [] }],
+				"parameters": [
+					{
+						"name": "review_id",
+						"in": "path",
+						"required": true,
+						"description": "The ID of the review to delete.",
+						"schema": { "type": "integer" }
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Review deleted successfully. Returns a JSend success object with a confirmation message.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendSuccessNull" }}}
+					},
+					"401": { "description": "Unauthorized." },
+					"403": {
+						"description": "Forbidden. User does not own this review.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendFail" }}}
+					},
+					"404": {
+						"description": "Not Found. Review with the specified ID not found.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendFail" }}}
+					}
+				}
+			}
+		},
+		"/api/v1/auth/register": {
+			"post": {
+				"summary": "Register a new user",
+				"tags": ["users"],
+				"requestBody": {
+					"required": true,
+					"description": "Client sends username, email, password, and optional avatar_url.",
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/UserRegister" },
+							"example": { "username": "newuser", "email": "user@example.com", "password": "password123", "avatar_url": "https://example.com/avatar.png" }
+						}
+					}
+				},
+				"responses": {
+					"201": {
+						"description": "User registered successfully. Returns a JSend success object containing the new user's details (excluding password).",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"status": {"type": "string", "example": "success"},
+										"message": {"type": "string", "example": "Success"},
+										"data": {
+											"type": "object",
+											"properties": {
+												"user": { "$ref": "#/components/schemas/User" }
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Bad Request. Invalid input data.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendFail" }}}
+					},
+					"409": {
+						"description": "Conflict. Username or email already exists.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendFail" }}}
+					}
+				}
+			}
+		},
+		"/api/v1/auth/login": {
+			"post": {
+				"summary": "Log in a user",
+				"tags": ["users"],
+				"requestBody": {
+					"required": true,
+					"description": "Client sends username and password.",
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"username": { "type": "string" },
+									"password": { "type": "string" }
+								},
+								"required": ["username", "password"]
+							},
+							"example": { "username": "testuser", "password": "password123" }
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Login successful. Returns a JSend success object containing a JWT token and basic user info (id, username, is_admin).",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"status": {"type": "string", "example": "success"},
+										"message": {"type": "string", "example": "Success"},
+										"data": {
+											"type": "object",
+											"properties": {
+												"token": { "type": "string", "description": "JWT authentication token." },
+												"user": { "$ref": "#/components/schemas/UserLoginInfo" }
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Bad Request. Invalid input data.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendFail" }}}
+					},
+					"401": {
+						"description": "Unauthorized. Invalid username or password.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendFail" }}}
+					}
+				}
+			}
+		},
+		"/api/v1/users/profile": {
+			"get": {
+				"summary": "Get the current user's profile",
+				"tags": ["users"],
+				"security": [{ "bearerAuth": [] }],
+				"responses": {
+					"200": {
+						"description": "Successfully retrieved the user's profile data. Returns a JSend success object containing the user details.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"status": {"type": "string", "example": "success"},
+										"message": {"type": "string", "example": "Success"},
+										"data": {
+											"type": "object",
+											"properties": {
+												"user": { "$ref": "#/components/schemas/User" }
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": { "description": "Unauthorized. Token is missing or invalid." },
+					"404": {
+						"description": "Not Found. User associated with the token not found.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendFail" }}}
+					}
+				}
+			},
+			"patch": {
+				"summary": "Update the current user's profile",
+				"tags": ["users"],
+				"security": [{ "bearerAuth": [] }],
+				"requestBody": {
+					"description": "Client sends at least one field to update: email or avatar_url.",
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/UserProfileUpdate" },
+							"example": { "email": "new_email@example.com", "avatar_url": "https://newavatar.com/img.jpg" }
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Profile updated successfully. Returns a JSend success object containing the updated user object.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"status": {"type": "string", "example": "success"},
+										"message": {"type": "string", "example": "Success"},
+										"data": {
+											"type": "object",
+											"properties": {
+												"user": { "$ref": "#/components/schemas/User" }
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Bad Request. Invalid input data.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendFail" }}}
+					},
+					"401": { "description": "Unauthorized. Token is missing or invalid." },
+					"409": {
+						"description": "Conflict. The provided email is already in use by another account.",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/JSendFail" }}}
+					}
+				}
+			}
+		}
+	},
+	"components": {
+		"schemas": {
+			"Anime": {
+				"type": "object",
+				"properties": {
+					"id": { "type": "integer", "description": "Internal database ID." },
+					"mal_id": { "type": "integer", "description": "MyAnimeList ID." },
+					"title": { "type": "string" },
+					"synopsis": { "type": "string", "nullable": true },
+					"status": { "type": "string", "nullable": true },
+					"rating": { "type": "string", "description": "Age rating (e.g., PG-13).", "nullable": true },
+					"score": { "type": "number", "format": "float", "nullable": true },
+					"rank": { "type": "integer", "nullable": true },
+					"popularity": { "type": "integer", "nullable": true },
+					"members": { "type": "integer", "nullable": true },
+					"favorites": { "type": "integer", "nullable": true },
+					"season": { "type": "string", "nullable": true },
+					"year": { "type": "integer", "nullable": true },
+					"trailer_url": { "type": "string", "format": "uri", "nullable": true },
+					"cover_image": { "type": "string", "format": "uri", "nullable": true },
+					"studio": { "type": "string", "nullable": true },
+					"source": { "type": "string", "nullable": true },
+					"episodes": { "type": "integer", "nullable": true },
+					"duration": { "type": "string", "nullable": true },
+					"aired_from": { "type": "string", "format": "date-time", "nullable": true },
+					"aired_to": { "type": "string", "format": "date-time", "nullable": true },
+					"genres": { "type": "array", "items": { "type": "string" } },
+					"themes": { "type": "array", "items": { "type": "string" } },
+					"demographics": { "type": "array", "items": { "type": "string" } }
+				}
+			},
+			"LibraryEntry": {
+				"description": "Represents an entry in a user's library (database view).",
+				"type": "object",
+				"properties": {
+					"id": { "type": "integer", "description": "Internal ID of the library entry." },
+					"user_id": { "type": "integer" },
+					"anime_id": { "type": "integer" },
+					"status": { "type": "string", "enum": ["planned", "watching", "completed", "on_hold", "dropped"] },
+					"personal_rating": { "type": "number", "format": "float", "minimum": 0, "maximum": 10, "nullable": true },
+					"is_favorite": { "type": "boolean" },
+					"created_at": { "type": "string", "format": "date-time", "description": "Timestamp when the entry was added." }
+				}
+			},
+			"NewLibraryEntry": {
+				"description": "Data sent by the client to add an anime to their library.",
+				"type": "object",
+				"properties": {
+					"anime_id": { "type": "integer", "description": "The internal database ID of the anime to add." },
+					"status": { "type": "string", "enum": ["planned", "watching", "completed", "on_hold", "dropped"], "default": "planned" },
+					"personalRating": { "type": "number", "format": "float", "minimum": 0, "maximum": 10, "description": "User's personal score (0-10). Use 'personalRating' (camelCase) in request." },
+					"isFavorite": { "type": "boolean", "description": "Whether the user marks this as a favorite. Use 'isFavorite' (camelCase) in request." }
+				},
+				"required": ["anime_id"]
+			},
+			"UpdateLibraryEntry": {
+				"description": "Data sent by the client to update an existing library entry. At least one property is required.",
+				"type": "object",
+				"properties": {
+					"status": { "type": "string", "enum": ["planned", "watching", "completed", "on_hold", "dropped"] },
+					"personalRating": { "type": "number", "format": "float", "minimum": 0, "maximum": 10, "nullable": true, "description": "User's personal score (0-10) or null to remove rating." },
+					"isFavorite": { "type": "boolean", "description": "Whether the user marks this as a favorite." }
+				},
+				"minProperties": 1
+			},
+			"LibraryEntryWithAnime": {
+				"description": "Represents a library entry joined with the full anime details, as returned by GET /library.",
+				"allOf": [
+					{ "$ref": "#/components/schemas/Anime" },
+					{
+						"type": "object",
+						"properties": {
+							"status": { "type": "string", "enum": ["planned", "watching", "completed", "on_hold", "dropped"] },
+							"personal_rating": { "type": "number", "format": "float", "minimum": 0, "maximum": 10, "nullable": true },
+							"is_favorite": { "type": "boolean" },
+							"created_at": { "type": "string", "format": "date-time", "description": "Timestamp when the entry was added to the library." }
+						}
+					}
+				]
+			},
+			"LibraryStats": {
+				"description": "Statistics about a user's library content.",
+				"type": "object",
+				"properties": {
+					"stats": {
+						"type": "object",
+						"properties": {
+							"total_entries": { "type": "integer", "example": 150 },
+							"favorites": { "type": "integer", "example": 25 },
+							"watching": { "type": "integer", "example": 10 },
+							"completed": { "type": "integer", "example": 100 },
+							"planned": { "type": "integer", "example": 5 },
+							"on_hold": { "type": "integer", "example": 5 },
+							"dropped": { "type": "integer", "example": 5 }
+						}
+					}
+				}
+			},
+			"NewReview": {
+				"description": "Data sent by the client to create a new review.",
+				"type": "object",
+				"properties": {
+					"anime_id": { "type": "integer", "description": "The internal database ID of the anime being reviewed." },
+					"rating": { "type": "number", "format": "float", "minimum": 0, "maximum": 10, "description": "User's rating (0-10)." },
+					"comment": { "type": "string", "nullable": true, "description": "Optional user comment." }
+				},
+				"required": ["anime_id", "rating"]
+			},
+			"UpdateReview": {
+				"description": "Data sent by the client to update their own review. At least one property is required.",
+				"type": "object",
+				"properties": {
+					"rating": { "type": "number", "format": "float", "minimum": 0, "maximum": 10 },
+					"comment": { "type": "string", "nullable": true }
+				},
+				"minProperties": 1
+			},
+			"Review": {
+				"description": "Represents a user review, including user details.",
+				"type": "object",
+				"properties": {
+					"id": { "type": "integer", "description": "Internal ID of the review." },
+					"user_id": { "type": "integer" },
+					"anime_id": { "type": "integer" },
+					"rating": { "type": "number", "format": "float" },
+					"comment": { "type": "string", "nullable": true },
+					"created_at": { "type": "string", "format": "date-time" },
+					"username": { "type": "string", "description": "Username of the reviewer." },
+					"avatar_url": { "type": "string", "format": "uri", "nullable": true, "description": "Avatar URL of the reviewer." }
+				}
+			},
+			"UserRegister": {
+				"description": "Data sent by the client during registration.",
+				"type": "object",
+				"required": ["username", "email", "password"],
+				"properties": {
+					"username": { "type": "string", "minLength": 3, "maxLength": 30 },
+					"email": { "type": "string", "format": "email" },
+					"password": { "type": "string", "minLength": 6 },
+					"avatar_url": { "type": "string", "format": "uri", "nullable": true }
+				}
+			},
+			"User": {
+				"description": "Represents a user account (excluding sensitive info like password hash).",
+				"type": "object",
+				"properties": {
+					"id": { "type": "integer" },
+					"username": { "type": "string" },
+					"email": { "type": "string", "format": "email" },
+					"avatar_url": { "type": "string", "format": "uri", "nullable": true },
+					"created_at": { "type": "string", "format": "date-time" },
+					"is_admin": { "type": "boolean" }
+				}
+			},
+			"UserLoginInfo": {
+				"description": "Basic user info returned upon successful login.",
+				"type": "object",
+				"properties": {
+					"id": { "type": "integer" },
+					"username": { "type": "string" },
+					"is_admin": { "type": "boolean" }
+				}
+			},
+			"UserProfileUpdate": {
+				"description": "Data sent by the client to update their profile. At least one property is required.",
+				"type": "object",
+				"properties": {
+					"email": { "type": "string", "format": "email" },
+					"avatar_url": { "type": "string", "format": "uri", "nullable": true }
+				},
+				"minProperties": 1
+			},
+			"PaginatedAnimeResponse": {
+				"description": "Standard structure for paginated anime lists.",
+				"type": "object",
+				"properties": {
+					"animes": {
+						"type": "array",
+						"items": { "$ref": "#/components/schemas/Anime" }
+					},
+					"pagination": {
+						"type": "object",
+						"properties": {
+							"page": { "type": "integer" },
+							"limit": { "type": "integer" },
+							"total_animes": { "type": "integer" },
+							"total_pages": { "type": "integer" }
+						}
+					}
+				}
+			},
+			"AdminSeasonRequest": {
+				"description": "Data sent by an admin to add/update anime by season.",
+				"type": "object",
+				"properties": {
+					"year": { "type": "integer", "minimum": 1900, "maximum": 2100 },
+					"season": { "type": "string", "enum": ["winter", "spring", "summer", "fall"] }
+				},
+				"required": ["year", "season"]
+			},
+			"JSendSuccessNull": {
+				"description": "Standard JSend success response with null data.",
+				"type": "object",
+				"properties": {
+					"status": {"type": "string", "example": "success"},
+					"message": {"type": "string"},
+					"data": { "type": "null" }
+				}
+			},
+			"JSendFail": {
+				"description": "Standard JSend fail response (client error).",
+				"type": "object",
+				"properties": {
+					"status": {"type": "string", "example": "fail"},
+					"message": {"type": "string", "description": "Description of the failure."},
+					"data": { "type": "null" }
+				}
+			},
+			"JSendError": {
+				"description": "Standard JSend error response (server error).",
+				"type": "object",
+				"properties": {
+					"status": {"type": "string", "example": "error"},
+					"message": {"type": "string", "description": "Description of the error."},
+					"code": { "type": "integer", "description": "Optional error code." },
+					"data": { "type": "null" }
+				}
+			}
+		},
+		"securitySchemes": {
+			"bearerAuth": {
+				"type": "http",
+				"scheme": "bearer",
+				"bearerFormat": "JWT",
+				"description": "JWT token obtained from the login endpoint. Include it in the Authorization header as 'Bearer <token>'."
+			}
+		}
+	},
+	"tags": [
+		{ "name": "animes", "description": "Operations related to anime data" },
+		{ "name": "admin", "description": "Admin-only operations for data management"},
+		{ "name": "library", "description": "Operations for a user's personal anime library" },
+		{ "name": "reviews", "description": "Operations for creating and managing anime reviews" },
+		{ "name": "users", "description": "User registration, authentication, and profile management" }
+	]
+}
